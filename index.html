@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能停车场系统</title>
+    <style>
+        /* 基础样式设置 */
+        body {
+            font-family: "微软雅黑", sans-serif;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: #f5f7fa;
+        }
+
+        /* 返回按钮样式 */
+        .back-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #3498db;
+            transition: transform 0.2s;
+        }
+        .back-btn:hover {
+            transform: scale(1.1);
+        }
+
+        /* 页面容器样式 - 默认隐藏所有页面 */
+        .page {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            position: relative;
+            width: 90%;
+            max-width: 800px;
+        }
+
+        /* 第一页样式 */
+        #page1 {
+            display: block; /* 默认显示第一页 */
+        }
+        .welcome-text {
+            font-size: 32px;
+            color: #2c3e50;
+            cursor: pointer;
+            padding: 25px 50px;
+            border: 3px solid #3498db;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            background-color: white;
+        }
+        .welcome-text:hover {
+            background-color: #3498db;
+            color: white;
+            transform: scale(1.05);
+        }
+
+        /* 第二页样式 */
+        .select-title {
+            font-size: 28px;
+            color: #34495e;
+            margin-bottom: 40px;
+        }
+        .parking-option {
+            font-size: 24px;
+            color: #2980b9;
+            cursor: pointer;
+            padding: 15px 30px;
+            border: 2px solid #2980b9;
+            border-radius: 8px;
+            display: inline-block;
+            transition: all 0.3s ease;
+            background-color: white;
+        }
+        .parking-option:hover {
+            background-color: #2980b9;
+            color: white;
+            transform: translateY(-3px);
+        }
+
+        /* 第三页样式 */
+        .parking-status-title {
+            font-size: 26px;
+            color: #2c3e50;
+            margin-bottom: 30px;
+        }
+        .parking-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 25px;
+            justify-content: center;
+            max-width: 900px;
+            margin-top: 20px;
+        }
+        .parking-spot {
+            width: 180px;
+            padding: 20px;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .parking-spot:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+        }
+        .spot-id {
+            font-size: 20px;
+            color: #333;
+            margin: 0 0 15px 0;
+        }
+        .status {
+            padding: 8px 0;
+            border-radius: 6px;
+            color: white;
+            font-weight: bold;
+            margin-bottom: 15px;
+            display: block;
+        }
+        .status-free {
+            background-color: #27ae60; /* 空闲-绿色 */
+        }
+        .status-occupied {
+            background-color: #e74c3c; /* 已占用-红色 */
+        }
+        .status-reserved {
+            background-color: #f39c12; /* 已预约-橙色 */
+        }
+
+        /* 预约提示信息（卡片内显示） */
+        .reservation-info {
+            margin: 10px 0;
+            display: none; /* 默认隐藏 */
+        }
+        .reservation-time {
+            font-size: 14px;
+            color: #e67e22;
+            margin: 5px 0;
+        }
+        .reservation-note {
+            font-size: 14px;
+            color: #e67e22;
+            margin: 5px 0;
+        }
+
+        /* 取消预约按钮 */
+        .cancel-btn {
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            padding: 6px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            display: none; /* 默认隐藏 */
+            transition: background-color 0.3s;
+            margin-top: 10px;
+        }
+        .cancel-btn:hover {
+            background-color: #c0392b;
+        }
+
+        /* 登录页面样式 */
+        #loginPage {
+            background-color: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 400px;
+            display: none; /* 默认隐藏 */
+        }
+        .login-title {
+            font-size: 26px;
+            color: #2c3e50;
+            margin-bottom: 30px;
+        }
+        .input-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #34495e;
+            font-weight: 500;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        .input-group input:focus {
+            border-color: #3498db;
+            outline: none;
+        }
+        .login-btn {
+            width: 100%;
+            padding: 12px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            margin-top: 10px;
+        }
+        .login-btn:hover {
+            background-color: #2980b9;
+        }
+
+        /* 提示弹窗 */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 30px 40px;
+            border-radius: 10px;
+            min-width: 300px;
+            text-align: center;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+        }
+        .modal-message {
+            font-size: 22px;
+            color: #333;
+            margin: 0 0 25px 0;
+        }
+        .modal-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+        .modal-btn {
+            padding: 10px 25px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .confirm {
+            background-color: #3498db;
+            color: white;
+        }
+        .confirm:hover {
+            background-color: #2980b9;
+        }
+        .cancel {
+            background-color: #95a5a6;
+            color: white;
+        }
+        .cancel:hover {
+            background-color: #7f8c8d;
+        }
+        .login-option {
+            background-color: #27ae60;
+            color: white;
+        }
+        .login-option:hover {
+            background-color: #219653;
+        }
+    </style>
+</head>
+<body>
+    <!-- 第一页：欢迎页面 -->
+    <div id="page1" class="page">
+        <div class="welcome-text" onclick="showLoginChoiceModal()">
+            欢迎使用智能停车场系统
+        </div>
+    </div>
+
+    <!-- 第二页：选择停车场 -->
+    <div id="page2" class="page">
+        <button class="back-btn" onclick="navigateTo(1)">←</button>
+        <div class="select-title">请选择停车场</div>
+        <div class="parking-option" onclick="navigateTo(3)">
+            Git停车场
+        </div>
+    </div>
+
+    <!-- 第三页：车位状态展示 -->
+    <div id="page3" class="page">
+        <button class="back-btn" onclick="navigateTo(2)">←</button>
+        <div class="parking-status-title">Git停车场 - 车位状态</div>
+        <div class="parking-grid">
+            <!-- 车位1 -->
+            <div class="parking-spot" onclick="handleSpotClick(this, 'A01')">
+                <h3 class="spot-id">车位编号：A01</h3>
+                <span class="status status-free">空闲</span>
+                <div class="reservation-info">
+                    <p class="reservation-time">预约时间：</p>
+                    <p class="reservation-note">您已预约本车位，请在30分钟内到达停车点</p>
+                </div>
+                <button class="cancel-btn" onclick="handleCancelClick(this.parentElement, 'A01', event)">取消预约</button>
+            </div>
+
+            <!-- 车位2 -->
+            <div class="parking-spot" onclick="handleSpotClick(this, 'A02')">
+                <h3 class="spot-id">车位编号：A02</h3>
+                <span class="status status-occupied">已占用</span>
+                <div class="reservation-info">
+                    <p class="reservation-time">预约时间：</p>
+                    <p class="reservation-note">您已预约本车位，请在30分钟内到达停车点</p>
+                </div>
+                <button class="cancel-btn" onclick="handleCancelClick(this.parentElement, 'A02', event)">取消预约</button>
+            </div>
+
+            <!-- 车位3 -->
+            <div class="parking-spot" onclick="handleSpotClick(this, 'A03')">
+                <h3 class="spot-id">车位编号：A03</h3>
+                <span class="status status-free">空闲</span>
+                <div class="reservation-info">
+                    <p class="reservation-time">预约时间：</p>
+                    <p class="reservation-note">您已预约本车位，请在30分钟内到达停车点</p>
+                </div>
+                <button class="cancel-btn" onclick="handleCancelClick(this.parentElement, 'A03', event)">取消预约</button>
+            </div>
+
+            <!-- 车位4 -->
+            <div class="parking-spot" onclick="handleSpotClick(this, 'A04')">
+                <h3 class="spot-id">车位编号：A04</h3>
+                <span class="status status-free">空闲</span>
+                <div class="reservation-info">
+                    <p class="reservation-time">预约时间：</p>
+                    <p class="reservation-note">您已预约本车位，请在30分钟内到达停车点</p>
+                </div>
+                <button class="cancel-btn" onclick="handleCancelClick(this.parentElement, 'A04', event)">取消预约</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 登录页面 -->
+    <div id="loginPage">
+        <button class="back-btn" onclick="navigateTo(1)">←</button>
+        <h2 class="login-title">账号登录</h2>
+        <div class="input-group">
+            <label for="username">输入账号：</label>
+            <input type="text" id="username" placeholder="请输入账号">
+        </div>
+        <div class="input-group">
+            <label for="password">输入密码：</label>
+            <input type="password" id="password" placeholder="请输入密码">
+        </div>
+        <button class="login-btn" onclick="verifyLogin()">登录</button>
+    </div>
+
+    <!-- 主提示弹窗 -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <p class="modal-message" id="modalMessage"></p>
+            <div class="modal-buttons">
+                <button class="modal-btn confirm" id="modalConfirm" onclick="confirmAction()">确定</button>
+                <button class="modal-btn cancel" id="modalCancel" onclick="closeModal()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 登录选择弹窗 -->
+    <div id="loginChoiceModal" class="modal">
+        <div class="modal-content">
+            <p class="modal-message">是否选择登录</p>
+            <div class="modal-buttons">
+                <button class="modal-btn login-option" onclick="goToLoginPage()">是，登录/注册</button>
+                <button class="modal-btn cancel" onclick="skipLogin()">否，直接进入</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 未登录预约提示弹窗 -->
+    <div id="unloginModal" class="modal">
+        <div class="modal-content">
+            <p class="modal-message">你未进行账号登录，是否进行账号登录/注册？</p>
+            <div class="modal-buttons">
+                <button class="modal-btn login-option" onclick="goToLoginFromUnlogin()">是，登录/注册</button>
+                <button class="modal-btn cancel" onclick="closeUnloginModal()">否，返回车位显示界面</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 登录错误提示弹窗 -->
+    <div id="loginErrorModal" class="modal">
+        <div class="modal-content">
+            <p class="modal-message">密码或账号输入错误，请重新输入</p>
+            <div class="modal-buttons">
+                <button class="modal-btn confirm" onclick="closeLoginErrorModal()">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局状态管理
+        let currentOperation = ''; // reserve(预约)/cancel(取消)/switchReserve(更换预约)
+        let currentSpot = null;    // 当前操作的车位元素
+        let reservedSpot = null;   // 已预约的车位（确保唯一预约）
+        let isLoggedIn = false;    // 登录状态标记
+
+        // 页面跳转
+        function navigateTo(pageNumber) {
+            // 隐藏所有页面
+            document.getElementById('page1').style.display = 'none';
+            document.getElementById('page2').style.display = 'none';
+            document.getElementById('page3').style.display = 'none';
+            document.getElementById('loginPage').style.display = 'none';
+            
+            // 显示目标页面
+            if (pageNumber === 1) {
+                document.getElementById('page1').style.display = 'block';
+            } else if (pageNumber === 2) {
+                document.getElementById('page2').style.display = 'block';
+            } else if (pageNumber === 3) {
+                document.getElementById('page3').style.display = 'block';
+            }
+        }
+
+        // 显示登录选择弹窗（第一页点击后）
+        function showLoginChoiceModal() {
+            document.getElementById('loginChoiceModal').style.display = 'flex';
+        }
+
+        // 前往登录页面
+        function goToLoginPage() {
+            document.getElementById('loginChoiceModal').style.display = 'none';
+            document.getElementById('loginPage').style.display = 'block';
+            document.getElementById('page1').style.display = 'none';
+        }
+
+        // 从非登录状态弹窗进入登录页
+        function goToLoginFromUnlogin() {
+            document.getElementById('unloginModal').style.display = 'none';
+            document.getElementById('loginPage').style.display = 'block';
+            document.getElementById('page3').style.display = 'none';
+        }
+
+        // 跳过登录，直接进入
+        function skipLogin() {
+            document.getElementById('loginChoiceModal').style.display = 'none';
+            isLoggedIn = false; // 标记为未登录状态
+            navigateTo(2);
+        }
+
+        // 关闭未登录提示弹窗
+        function closeUnloginModal() {
+            document.getElementById('unloginModal').style.display = 'none';
+        }
+
+        // 关闭登录错误提示弹窗
+        function closeLoginErrorModal() {
+            document.getElementById('loginErrorModal').style.display = 'none';
+            // 聚焦到账号输入框，方便用户重新输入
+            document.getElementById('username').focus();
+        }
+
+        // 验证登录信息（账号密码都是git2025）
+        function verifyLogin() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            if (username === 'git2025' && password === 'git2025') {
+                isLoggedIn = true; // 标记为已登录
+                navigateTo(2); // 登录成功进入停车场选择页
+                // 清空输入框
+                document.getElementById('username').value = '';
+                document.getElementById('password').value = '';
+            } else {
+                // 显示登录错误弹窗，提示重新输入
+                document.getElementById('loginErrorModal').style.display = 'flex';
+            }
+        }
+
+        // 获取当前时间并格式化
+        function getCurrentTime() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+        }
+
+        // 处理车位点击
+        function handleSpotClick(spotElement, spotId) {
+            // 未登录状态下点击车位，提示登录
+            if (!isLoggedIn) {
+                document.getElementById('unloginModal').style.display = 'flex';
+                return;
+            }
+
+            const statusElement = spotElement.querySelector('.status');
+            currentSpot = spotElement;
+
+            if (statusElement.classList.contains('status-free')) {
+                // 检查是否已有预约
+                if (reservedSpot && reservedSpot !== spotElement) {
+                    currentOperation = 'switchReserve';
+                    showModal(`您已预约其他车位，是否取消原预约并预约 ${spotId}？`);
+                } else {
+                    currentOperation = 'reserve';
+                    showModal(`你可预约 ${spotId}`);
+                }
+            } 
+            // 已占用车位
+            else if (statusElement.classList.contains('status-occupied')) {
+                showModal('车位已占用', false);
+            } 
+            // 已预约车位
+            else if (statusElement.classList.contains('status-reserved')) {
+                showModal(`您已预约该车位 ${spotId}`, false);
+            }
+        }
+
+        // 处理取消预约
+        function handleCancelClick(spotElement, spotId, event) {
+            event.stopPropagation(); // 阻止事件冒泡
+            
+            // 未登录状态下不能取消预约
+            if (!isLoggedIn) {
+                document.getElementById('unloginModal').style.display = 'flex';
+                return;
+            }
+
+            const statusElement = spotElement.querySelector('.status');
+            if (statusElement.classList.contains('status-reserved')) {
+                currentSpot = spotElement;
+                currentOperation = 'cancel';
+                showModal('您已预约该车位，是否取消预约？');
+            }
+        }
+
+        // 显示通用弹窗
+        function showModal(message, showCancelBtn = true) {
+            document.getElementById('modalMessage').textContent = message;
+            document.getElementById('modalCancel').style.display = showCancelBtn ? 'block' : 'none';
+            document.getElementById('modal').style.display = 'flex';
+        }
+
+        // 关闭通用弹窗
+        function closeModal() {
+            document.getElementById('modal').style.display = 'none';
+            currentSpot = null;
+            currentOperation = '';
+        }
+
+        // 确认操作（预约/取消/更换）
+        function confirmAction() {
+            if (!currentSpot) return;
+
+            const statusElement = currentSpot.querySelector('.status');
+            const cancelBtn = currentSpot.querySelector('.cancel-btn');
+            const infoElement = currentSpot.querySelector('.reservation-info');
+            const timeElement = currentSpot.querySelector('.reservation-time');
+
+            // 处理预约或更换预约
+            if (currentOperation === 'reserve' || currentOperation === 'switchReserve') {
+                // 取消原有预约（如果是更换）
+                if (reservedSpot) {
+                    const oldStatus = reservedSpot.querySelector('.status');
+                    const oldCancelBtn = reservedSpot.querySelector('.cancel-btn');
+                    const oldInfo = reservedSpot.querySelector('.reservation-info');
+                    
+                    oldStatus.className = 'status status-free';
+                    oldStatus.textContent = '空闲';
+                    oldCancelBtn.style.display = 'none';
+                    oldInfo.style.display = 'none'; // 隐藏原提示
+                }
+
+                // 设置新预约状态
+                statusElement.className = 'status status-reserved';
+                statusElement.textContent = '您已预约';
+                cancelBtn.style.display = 'inline-block';
+                infoElement.style.display = 'block'; // 显示提示信息
+                timeElement.textContent = `预约时间：${getCurrentTime()}`; // 填充当前时间
+                reservedSpot = currentSpot;
+            } 
+            // 处理取消预约
+            else if (currentOperation === 'cancel') {
+                statusElement.className = 'status status-free';
+                statusElement.textContent = '空闲';
+                cancelBtn.style.display = 'none';
+                infoElement.style.display = 'none'; // 隐藏提示信息
+                reservedSpot = null;
+                showModal('预约已取消', false);
+            }
+
+            closeModal();
+        }
+    </script>
+</body>
+</html>
